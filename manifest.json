@@ -1,0 +1,13 @@
+{
+  "name": "Peque Premios",
+  "short_name": "Peque Premios",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff6dc",
+  "theme_color": "#7c5cff",
+  "icons": [
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
