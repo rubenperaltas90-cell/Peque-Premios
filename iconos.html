@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Iconos</title>
+<body style="font-family:sans-serif;text-align:center">
+<p><button id="b1">Descargar icono</button> <button id="b2">Descargar gráfico</button></p>
+<canvas id="c1" width="512" height="512" style="width:200px"></canvas><br><br>
+<canvas id="c2" width="1024" height="500" style="width:320px"></canvas>
+<script>
+function estrella(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .55 : r;
+    g.lineTo(x + k * Math.cos(a), y + k * Math.sin(a));
+  }
+  g.closePath(); g.lineJoin = 'round'; g.lineWidth = r * .22;
+  g.strokeStyle = g.fillStyle = '#ffc93c'; g.stroke(); g.fill();
+  g.fillStyle = '#3b2f63';
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * r * .24, y - r * .06, r * .08, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(x, y + r * .1, r * .2, .2, Math.PI - .2); g.lineWidth = r * .07; g.lineCap = 'round';
+  g.strokeStyle = '#3b2f63'; g.stroke();
+}
+function fondo(g, w, h) { g.fillStyle = '#7c5cff'; g.fillRect(0, 0, w, h); }
+const a = c1.getContext('2d'), b = c2.getContext('2d');
+fondo(a, 512, 512); estrella(a, 256, 268, 165);
+fondo(b, 1024, 500); estrella(b, 512, 265, 165);
+[[150, 130, 45], [240, 370, 60], [800, 380, 50], [880, 140, 65]].forEach(p => estrella(b, ...p));
+function bajar(c, n, t) { c.toBlob(x => { const l = document.createElement('a'); l.href = URL.createObjectURL(x); l.download = n; l.click(); }, t, .95); }
+b1.onclick = () => bajar(c1, 'icono-512.png', 'image/png');
+b2.onclick = () => bajar(c2, 'grafico-1024x500.jpg', 'image/jpeg');
+</script></body></html>
