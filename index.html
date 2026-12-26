@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7c5cff">
+<title>Peque Premios</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-512.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,sans-serif;background:#fff6dc;color:#3b2f63;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:18px;background:#fff;padding:10px 14px;cursor:pointer}
+button:active{transform:scale(.95)}
+#app{max-width:640px;margin:auto;padding:calc(12px + var(--safe-area-inset-top,env(safe-area-inset-top,0px))) 12px 130px}
+.cab{display:flex;gap:8px;align-items:stretch}
+.cab button{flex:1;font-weight:700;font-size:20px;padding:8px}
+.cab .cara{flex:0 0 72px;font-size:38px;padding:0}
+.cab .cara small{display:block;font-size:12px}
+.cab .llave{flex:0 0 48px;padding:0;background:#efe6ff}
+.barra{height:12px;border-radius:9px;background:#eadfff;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:#ffb703;transition:width .8s}
+.brilla{animation:late 1.2s infinite alternate;background:#ffe08a!important}
+@keyframes late{to{transform:scale(1.05)}}
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tarea{min-height:150px;border-radius:26px;box-shadow:0 4px 0 #e6d6a8;padding:10px}
+.tarea b{display:block;font-size:52px;line-height:1.2;font-weight:400}
+.tarea small{font-size:14px}
+.hecha{background:#c9f2c7;box-shadow:0 4px 0 #8fd08c}
+.est{color:#e08e00;font-size:20px;letter-spacing:1px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 10px calc(10px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:#fff;justify-content:center}
+nav button{flex:1;max-width:150px;font-size:34px;background:#f3ecff;padding:6px}
+nav .on{background:#7c5cff}
+#modal{position:fixed;inset:0;background:#3b2f63cc;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+#modal.ver{display:flex}
+.caja{background:#fff6dc;border-radius:28px;padding:18px;width:100%;max-width:460px;max-height:94vh;overflow:auto;text-align:center}
+.grande{font-size:76px;line-height:1.2}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.dos button{font-size:16px;padding:14px 6px;box-shadow:0 4px 0 #e6d6a8}
+.dos b{display:block;font-size:66px;font-weight:400}
+.num{font-size:58px;font-weight:800;color:#e08e00}
+.dias{display:flex;justify-content:space-between;margin:12px 0}
+.dias span{font-size:13px;flex:1}
+.dias b{display:block;font-size:18px}
+.teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:12px auto}
+.teclas button{font-size:26px}
+.vuela{position:fixed;font-size:38px;z-index:9;pointer-events:none;animation:sube 1.8s ease-out forwards}
+@keyframes sube{to{transform:translateY(-75vh) rotate(200deg);opacity:0}}
+.panel{background:#fff;border-radius:18px;padding:14px;margin-top:12px}
+.panel h2{margin:0 0 8px;font-size:19px}
+.fila{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eee;flex-wrap:wrap}
+.fila>span{flex:1;min-width:120px}
+.pest{display:flex;gap:6px;overflow:auto;margin-top:10px}
+.pest button{font-size:15px}
+.pest .on,.pri{background:#7c5cff;color:#fff}
+.mini{background:#f3ecff;font-size:14px}
+input,select,textarea{border:2px solid #dccfff;border-radius:12px;padding:8px;background:#fff;max-width:100%}
+input[type=number]{width:66px}
+input[type=checkbox]{width:24px;height:24px}
+.emo{width:84px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+/* ---------- Utilidades ---------- */
+const CLAVE = 'pequePremios';
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const hoy = () => iso(new Date());
+const masDias = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
+const lunes = () => masDias(hoy(), -((new Date().getDay() + 6) % 7));
+const bonita = s => s.split('-').reverse().join('/');
+
+/* ---------- Datos iniciales ---------- */
+// id, momento, pareja, lugar, dibujo, nombre, con ayuda, solo/a
+const BASE = [
+  ['aseo', 0, '', '', '🚽💦🪥', 'Pis, cara y cepillado', 2, 4],
+  ['desCasa', 0, 'Desayunar', '🏠', '🥣', 'Desayunar en casa', 2, 3],
+  ['desCole', 0, 'Desayunar', '🏫', '🥣', 'Desayunar en el cole', 2, 3],
+  ['vestir', 0, '', '', '👕👖', 'Vestirse', 2, 4],
+  ['prepMochila', 0, '', '', '📚🎒', 'Preparar mochila', 1, 2],
+  ['llevarMochila', 0, '', '', '🎒🚶', 'Llevar la mochila', 1, 2],
+  ['comCasa', 1, 'Comer', '🏠', '🍝', 'Comer en casa', 2, 4],
+  ['comCole', 1, 'Comer', '🏫', '🍝', 'Comer en el cole', 2, 4],
+  ['manos', 1, '', '', '👐🧼', 'Lavarse manos y boca', 1, 2],
+  ['merendar', 2, '', '', '🍎🥪', 'Merendar', 1, 2],
+  ['juguetes', 2, '', '', '🧸🧺', 'Recoger juguetes', 2, 4],
+  ['extra', 2, '', '', '🧹✨', 'Tarea extra', 2, 3],
+  ['cenar', 3, '', '', '🍲🌙', 'Cenar', 2, 4],
+  ['pijama', 3, '', '', '👚😴', 'Ponerse el pijama', 2, 4],
+  ['dientes', 3, '', '', '🪥🦷', 'Lavarse los dientes', 2, 4],
+  ['cuento', 3, '', '', '🛏️📖', 'Ir a la cama y cuento', 1, 3]
+];
+const MOMENTOS = [['🌅', 'Mañana'], ['☀️', 'Mediodía'], ['🧸', 'Tarde'], ['🌙', 'Noche']];
+const nuevoPerfil = (nombre, cara) => ({ id: uid(), nombre, cara, log: [], canjes: [], visto: '', domingo: '' });
+function datosNuevos() {
+  const p = nuevoPerfil('Pepito', '🦁');
+  return {
+    v: 1, pin: '', sonido: true, activo: p.id, perfiles: [p],
+    tareas: BASE.map(([id, momento, pareja, lugar, dibujo, nombre, ayuda, solo]) =>
+      ({ id, momento, pareja, lugar, dibujo, nombre, ayuda, solo, activa: true })),
+    metaSemana: 100, metaMes: 400,
+    comidas: [{ e: '🍕', n: 'Pizza en familia' }, { e: '🍝', n: 'Pasta favorita' }, { e: '🥞', n: 'Tortitas' }, { e: '🍽️', n: 'Mi comida favorita' }],
+    juguete: { e: '🧸', n: 'un juguete que te apetezca' }
+  };
+}
+let D;
+try { D = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { D = null; }
+if (!D || !Array.isArray(D.perfiles) || !D.perfiles.length) D = datosNuevos();
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(D)); }
+  catch (e) { alert('No se ha podido guardar. Revisa el espacio libre del móvil.'); }
+}
+guardar();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+/* ---------- Cuentas ---------- */
+const P = () => D.perfiles.find(p => p.id === D.activo) || D.perfiles[0];
+const suma = lista => lista.reduce((a, x) => a + x.s, 0);
+const deSemana = l => suma(P().log.filter(x => x.d >= l && x.d <= masDias(l, 6)));
+const deMes = () => suma(P().log.filter(x => x.d.slice(0, 7) === hoy().slice(0, 7)));
+const hucha = () => Math.max(0, suma(P().log) - P().canjes.reduce((a, c) => a + c.c, 0));
+const canje = (tipo, per) => P().canjes.find(c => c.tipo === tipo && c.per === per);
+const puedeSemana = l => deSemana(l) >= D.metaSemana && !canje('semana', l);
+const puedeMes = () => hucha() >= D.metaMes && !canje('mes', hoy().slice(0, 7));
+const tarea = id => D.tareas.find(t => t.id === id);
+const iguales = t => t.pareja ? D.tareas.filter(x => x.pareja === t.pareja).map(x => x.id) : [t.id];
+const hecho = (t, d) => P().log.find(x => x.d === d && iguales(t).includes(x.t));
+function poner(d, id, modo, ok) { // modo: 'A' con ayuda, 'S' solo/a, '' no hecha
+  const ids = iguales(tarea(id));
+  P().log = P().log.filter(x => !(x.d === d && ids.includes(x.t)));
+  if (modo) P().log.push({ d, t: id, m: modo, s: modo === 'S' ? tarea(id).solo : tarea(id).ayuda, ok });
+  guardar();
+}
+
+/* ---------- Sonido, voz y animación ---------- */
+let audio;
+function sonar() {
+  if (!D.sonido) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    [523, 659, 784].forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .15;
+      o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .4);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .4);
+    });
+  } catch (e) {}
+}
+function decir(texto) {
+  if (!D.sonido || !window.speechSynthesis) return;
+  const voz = speechSynthesis.getVoices().find(v => v.lang.startsWith('es') && v.localService);
+  if (!voz) return; // solo voces del propio móvil
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.voice = voz; u.lang = voz.lang; u.rate = .9; speechSynthesis.speak(u);
+}
+function lluvia(n) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div');
+    s.className = 'vuela'; s.textContent = '⭐';
+    s.style.left = Math.random() * 90 + '%'; s.style.bottom = '5%';
+    s.style.animationDelay = i * .08 + 's';
+    document.body.appendChild(s); setTimeout(() => s.remove(), 4000);
+  }
+}
+
+/* ---------- Vista del niño ---------- */
+const h = new Date().getHours();
+let momento = h < 12 ? 0 : h < 16 ? 1 : h < 20 ? 2 : 3;
+let padres = false, pest = 'revisar', fecha = hoy();
+const barra = (a, b) => `<div class="barra"><i style="width:${Math.min(100, a / b * 100)}%"></i></div>`;
+const estrellas = n => '★'.repeat(Math.min(n, 10)) + (n > 10 ? ' ' + n : '');
+const abrir = html => { $('#modal').innerHTML = `<div class="caja">${html}</div>`; $('#modal').className = 'ver'; };
+const cerrar = () => { $('#modal').className = ''; $('#modal').innerHTML = ''; };
+function pintar() { padres ? pintarPadres() : pintarNino(); }
+function pintarNino() {
+  const p = P(), sem = deSemana(lunes()), vistas = new Set();
+  const lista = D.tareas.filter(t => {
+    if (!t.activa || t.momento !== momento) return false;
+    const k = t.pareja || t.id;
+    if (vistas.has(k)) return false;
+    vistas.add(k); return true;
+  });
+  $('#app').innerHTML = `
+  <div class="cab">
+    <button class="cara" data-a="perfiles" aria-label="Cambiar de perfil">${esc(p.cara)}<small>${esc(p.nombre)}</small></button>
+    <button data-a="semana" class="${puedeSemana(lunes()) ? 'brilla' : ''}" aria-label="Mi semana">⭐ ${sem}${barra(sem, D.metaSemana)}</button>
+    <button data-a="hucha" class="${puedeMes() ? 'brilla' : ''}" aria-label="Mi hucha">🐷 ${hucha()}${barra(hucha(), D.metaMes)}</button>
+    <button class="llave" data-a="padres" aria-label="Zona de padres">🔒</button>
+  </div>
+  <div class="rejilla">${lista.map(t => {
+    const x = hecho(t, hoy());
+    return `<button class="tarea ${x ? 'hecha' : ''}" data-a="tarea" data-id="${esc(t.id)}"><b>${esc(t.dibujo)}</b>
+      <small>${esc(t.pareja || t.nombre)}</small><div class="est">${x ? '✅ ' + estrellas(x.s) : '&nbsp;'}</div></button>`;
+  }).join('')}</div>
+  <nav>${MOMENTOS.map((m, i) => `<button data-a="momento" data-id="${i}" class="${i === momento ? 'on' : ''}" aria-label="${m[1]}">${m[0]}</button>`).join('')}</nav>`;
+}
+function elegirModo(t) {
+  decir(t.nombre);
+  abrir(`<div class="grande">${esc(t.dibujo)}</div>
+  <div class="dos">
+    <button data-a="marcar" data-id="${esc(t.id)}" data-m="A"><b>🤝</b>Con ayuda<div class="est">${estrellas(t.ayuda)}</div></button>
+    <button data-a="marcar" data-id="${esc(t.id)}" data-m="S"><b>🦸</b>Solo/a<div class="est">${estrellas(t.solo)}</div></button>
+  </div><button data-a="cerrar" aria-label="Volver" style="font-size:30px">↩️</button>`);
+}
+function verSemana(l) {
+  const total = deSemana(l), c = canje('semana', l), letras = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  let premio;
+  if (c) premio = `<div class="grande">${esc(c.e)} ${c.est === 'entregado' ? '✅' : '⏳'}</div><p>${esc(c.n)}</p>`;
+  else if (total >= D.metaSemana) premio = `<p><b>¡Has ganado tu comida favorita de la semana!</b><br>Elige una:</p><div class="dos">${D.comidas.map((x, i) =>
+    `<button data-a="pedirSemana" data-id="${i}" data-l="${l}"><b>${esc(x.e)}</b>${esc(x.n)}</button>`).join('')}</div>`;
+  else premio = `<div style="font-size:40px">${D.comidas.map(x => esc(x.e)).join(' ')}</div><p>${l === lunes() ? '¡Vas muy bien!' : '¡Buen trabajo! Todo está en tu hucha 🐷'}</p>`;
+  abrir(`<div class="grande">${esc(P().cara)}🎉</div><div class="num">⭐ ${total}</div>${barra(total, D.metaSemana)}
+  <div class="dias">${letras.map((x, i) => {
+    const n = suma(P().log.filter(y => y.d === masDias(l, i)));
+    return `<span>${n ? '⭐' : '▫️'}<b>${n || ''}</b>${x}</span>`;
+  }).join('')}</div>${premio}<button data-a="cerrar" style="font-size:30px" aria-label="Cerrar">👍</button>`);
+  decir('Esta semana tienes ' + total + ' estrellitas');
+  if (total) lluvia(12);
+}
+function verHucha() {
+  const c = canje('mes', hoy().slice(0, 7)), n = hucha(), j = D.juguete;
+  let t = `<div style="font-size:60px">${esc(j.e)}</div><p>¡Sigue llenando tu hucha!</p>`;
+  if (c) t = `<div class="grande">${esc(c.e)} ${c.est === 'entregado' ? '✅' : '⏳'}</div><p>${c.est === 'entregado' ? '¡Premio entregado!' : '¡Premio pedido!'}</p>`;
+  else if (puedeMes()) {
+    const frase = `¡Has ganado el premio de este mes: ${j.n}!`;
+    t = `<p><b>${esc(frase)}</b></p><div class="dos"><button data-a="pedirMes"><b>${esc(j.e)}</b>Lo quiero</button><button data-a="cerrar"><b>🐷</b>Sigo ahorrando</button></div>`;
+    decir(frase); lluvia(15);
+  }
+  abrir(`<div class="grande">🐷</div><div class="num">⭐ ${n}</div>${barra(n, D.metaMes)}<p>Este mes: ⭐ ${deMes()}</p>${t}<button data-a="cerrar" style="font-size:30px" aria-label="Cerrar">👍</button>`);
+}
+function cierreSemana() { // resumen automático: domingo por la tarde o primer día de la semana nueva
+  const p = P(), l = lunes(), ant = masDias(l, -7), ahora = new Date();
+  if (p.visto !== ant) {
+    p.visto = ant; guardar();
+    if (deSemana(ant) && (p.domingo !== ant || puedeSemana(ant))) return verSemana(ant);
+  }
+  if (ahora.getDay() === 0 && ahora.getHours() >= 18 && p.domingo !== l && deSemana(l)) {
+    p.domingo = l; guardar(); verSemana(l);
+  }
+}
+
+/* ---------- PIN ---------- */
+let buf = '', pinModo = 'entrar', pinPrimero = '', cuenta = 0;
+function verPin() {
+  const txt = { entrar: 'PIN de padres', nuevo: 'Crea un PIN de 4 números', repite: 'Repite el PIN' }[pinModo];
+  abrir(`<h2>🔒 ${txt}</h2><div class="num">${'●'.repeat(buf.length)}${'○'.repeat(4 - buf.length)}</div>
+  <div class="teclas">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="tecla" data-id="${n}">${n}</button>`).join('')}
+  <button data-a="cerrar">✖</button><button data-a="tecla" data-id="0">0</button><button data-a="borrar">⌫</button></div>
+  ${pinModo === 'entrar' ? '<button class="mini" data-a="olvido">He olvidado el PIN</button>' : ''}`);
+}
+function tecla(n) {
+  if (buf.length < 4) buf += n;
+  if (buf.length < 4) return verPin();
+  const v = buf; buf = '';
+  if (pinModo === 'entrar') {
+    if (v === D.pin) { padres = true; fecha = hoy(); cerrar(); pintar(); } else { verPin(); alert('PIN incorrecto'); }
+  } else if (pinModo === 'nuevo') { pinPrimero = v; pinModo = 'repite'; verPin(); }
+  else if (v === pinPrimero) { D.pin = v; guardar(); padres = true; cerrar(); pintar(); }
+  else { pinModo = 'nuevo'; verPin(); alert('No coinciden. Empieza otra vez.'); }
+}
+
+/* ---------- Vista de padres ---------- */
+const campo = (ruta, valor, extra = '') => `<input data-c="${esc(ruta)}" value="${esc(valor)}" ${extra}>`;
+const numero = (ruta, valor, min = 1) => campo(ruta, valor, `type="number" min="${min}" max="9999" inputmode="numeric"`);
+function pintarPadres() {
+  const pests = { revisar: '✅ Revisar', premios: '🎁 Premios', tareas: '📝 Tareas', perfiles: '🧒 Perfiles', ajustes: '⚙️ Ajustes' };
+  $('#app').innerHTML = `<div class="cab"><button data-a="perfiles">${esc(P().cara)} ${esc(P().nombre)}</button><button data-a="salir" class="pri">Salir 🔒</button></div>
+  <div class="pest">${Object.entries(pests).map(([k, v]) => `<button data-a="pest" data-id="${k}" class="${k === pest ? 'on' : ''}">${v}</button>`).join('')}</div>${VISTAS[pest]()}`;
+}
+const VISTAS = {
+  revisar() {
+    const filas = D.tareas.map(t => ({ t, x: P().log.find(y => y.d === fecha && y.t === t.id) })).filter(o => o.t.activa || o.x);
+    const semanas = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(lunes(), -7 * i));
+    return `<div class="panel"><h2>Tareas del día</h2><input type="date" data-c="fecha" value="${fecha}" max="${hoy()}">
+    <button class="mini" data-a="validar">Validar todo</button>
+    ${filas.map(({ t, x }) => `<div class="fila"><span>${esc(t.dibujo)} ${esc(t.nombre)}<br><small>${x ? '★ ' + x.s + (x.ok ? ' · validada ✅' : ' · por validar ⏳') : ''}</small></span>
+      <select data-c="log" data-id="${esc(t.id)}"><option value="">No hecha</option><option value="A" ${x && x.m === 'A' ? 'selected' : ''}>Con ayuda</option><option value="S" ${x && x.m === 'S' ? 'selected' : ''}>Solo/a</option></select></div>`).join('')}</div>
+    <div class="panel"><h2>Últimas semanas</h2><p>Este mes: ★ ${deMes()} · Hucha: ★ ${hucha()}</p>
+    ${semanas.map(l => `<div class="fila"><span>${bonita(l)} – ${bonita(masDias(l, 6))}</span>★ ${deSemana(l)}<button class="mini" data-a="verSemana" data-id="${l}">Ver</button></div>`).join('')}</div>`;
+  },
+  premios() {
+    return `<div class="panel"><h2>Premios pedidos y entregados</h2>${P().canjes.slice().reverse().map(c => `<div class="fila"><span>${esc(c.e)} ${esc(c.n)}<br><small>${bonita(c.d)} · ${c.tipo === 'mes' ? 'mensual, ★ ' + c.c : 'semanal'} · ${c.est === 'entregado' ? 'entregado ✅' : 'pedido ⏳'}</small></span>
+      <button class="mini" data-a="entregar" data-id="${esc(c.id)}">${c.est === 'entregado' ? 'Volver a pedido' : 'Marcar entregado'}</button><button class="mini" data-a="anular" data-id="${esc(c.id)}">Anular</button></div>`).join('') || '<p>Todavía no hay ninguno.</p>'}</div>
+    <div class="panel"><h2>Premio semanal: comida favorita</h2><div class="fila"><span>Estrellitas necesarias</span>${numero('metaSemana', D.metaSemana)}</div>
+    ${D.comidas.map((x, i) => `<div class="fila">${campo('comidas.' + i + '.e', x.e, 'class="emo" maxlength="8"')}${campo('comidas.' + i + '.n', x.n, 'maxlength="40"')}${D.comidas.length > 1 ? `<button class="mini" data-a="quitarComida" data-id="${i}">Quitar</button>` : ''}</div>`).join('')}
+    <button class="mini" data-a="masComida">+ Añadir comida</button></div>
+    <div class="panel"><h2>Premio mensual: hucha</h2><div class="fila"><span>Estrellitas necesarias</span>${numero('metaMes', D.metaMes)}</div>
+    <div class="fila">${campo('juguete.e', D.juguete.e, 'class="emo" maxlength="8"')}${campo('juguete.n', D.juguete.n, 'maxlength="60"')}</div></div>`;
+  },
+  tareas() {
+    return `<div class="panel"><h2>Tareas y estrellitas</h2><p>La casilla muestra u oculta la tarea. 🤝 con ayuda, 🦸 solo/a.</p>
+    ${D.tareas.map((t, i) => `<div class="fila"><input type="checkbox" data-c="tareas.${i}.activa" ${t.activa ? 'checked' : ''} aria-label="Activa">
+      ${campo(`tareas.${i}.dibujo`, t.dibujo, 'class="emo" maxlength="12"')}${campo(`tareas.${i}.nombre`, t.nombre, 'maxlength="40"')}
+      🤝${numero(`tareas.${i}.ayuda`, t.ayuda)}🦸${numero(`tareas.${i}.solo`, t.solo)}
+      <select data-c="tareas.${i}.momento">${MOMENTOS.map((m, j) => `<option value="${j}" ${j === t.momento ? 'selected' : ''}>${m[0]} ${m[1]}</option>`).join('')}</select></div>`).join('')}
+    <button class="mini" data-a="masTarea">+ Añadir tarea</button></div>`;
+  },
+  perfiles() {
+    return `<div class="panel"><h2>Perfiles</h2><p>Mejor un apodo que el nombre completo.</p>${D.perfiles.map((p, i) => `<div class="fila">${campo(`perfiles.${i}.cara`, p.cara, 'class="emo" maxlength="8"')}${campo(`perfiles.${i}.nombre`, p.nombre, 'maxlength="20"')}
+      ${D.perfiles.length > 1 ? `<button class="mini" data-a="quitarPerfil" data-id="${esc(p.id)}">Eliminar</button>` : ''}</div>`).join('')}
+    <button class="mini" data-a="masPerfil">+ Añadir perfil</button></div>`;
+  },
+  ajustes() {
+    return `<div class="panel"><h2>Ajustes</h2><div class="fila"><span>Sonido y voz</span><input type="checkbox" data-c="sonido" ${D.sonido ? 'checked' : ''}></div>
+    <div class="fila"><button class="mini" data-a="cambiarPin">Cambiar PIN</button><a href="privacidad.html">Política de privacidad</a></div></div>
+    <div class="panel"><h2>Copia de seguridad</h2><p>Copia este texto y guárdalo. Para recuperar los datos, pégalo aquí y pulsa Restaurar.</p>
+    <textarea id="copia" rows="4" style="width:100%">${esc(JSON.stringify(D))}</textarea>
+    <button class="mini" data-a="copiar">Copiar</button> <button class="mini" data-a="restaurar">Restaurar</button></div>
+    <div class="panel"><button class="mini" data-a="borrarTodo">Borrar todos los datos</button></div>`;
+  }
+};
+
+/* ---------- Acciones ---------- */
+const pedir = (tipo, per, x, c) => { P().canjes.push({ id: uid(), tipo, per, e: x.e, n: x.n, c, est: 'pedido', d: hoy() }); guardar(); sonar(); lluvia(20); pintar(); };
+const ACC = {
+  cerrar,
+  momento(b) { momento = +b.id; pintar(); },
+  semana() { verSemana(lunes()); },
+  verSemana(b) { verSemana(b.id); },
+  hucha: verHucha,
+  perfiles() {
+    abrir(`<div class="dos">${D.perfiles.map(p => `<button data-a="usar" data-id="${esc(p.id)}"><b>${esc(p.cara)}</b>${esc(p.nombre)}</button>`).join('')}</div><button data-a="cerrar" aria-label="Volver" style="font-size:30px">↩️</button>`);
+  },
+  usar(b) { D.activo = b.id; guardar(); cerrar(); pintar(); if (!padres) cierreSemana(); },
+  tarea(b) {
+    const t = tarea(b.id);
+    if (hecho(t, hoy())) { decir('¡Ya está hecho!'); return lluvia(3); }
+    const op = D.tareas.filter(x => x.activa && iguales(t).includes(x.id));
+    if (op.length < 2) return elegirModo(op[0]);
+    decir(t.pareja);
+    abrir(`<div class="grande">${esc(t.dibujo)}</div><div class="dos">${op.map(x => `<button data-a="lugar" data-id="${esc(x.id)}"><b>${esc(x.lugar)}</b>${x.lugar === '🏠' ? 'Casa' : 'Cole'}</button>`).join('')}</div><button data-a="cerrar" aria-label="Volver" style="font-size:30px">↩️</button>`);
+  },
+  lugar(b) { elegirModo(tarea(b.id)); },
+  marcar(b) {
+    if (hecho(tarea(b.id), hoy())) return cerrar(); // evita el doble toque
+    const s0 = puedeSemana(lunes()), m0 = puedeMes();
+    poner(hoy(), b.id, b.m, false); cerrar(); pintar(); sonar(); lluvia(hecho(tarea(b.id), hoy()).s * 2); decir('¡Muy bien!');
+    if (!m0 && puedeMes()) setTimeout(verHucha, 1500);
+    else if (!s0 && puedeSemana(lunes())) setTimeout(() => verSemana(lunes()), 1500);
+  },
+  pedirSemana(b) { if (puedeSemana(b.l)) { pedir('semana', b.l, D.comidas[+b.id], 0); verSemana(b.l); } },
+  pedirMes() { if (puedeMes()) { pedir('mes', hoy().slice(0, 7), D.juguete, D.metaMes); verHucha(); } },
+  padres() { buf = ''; pinModo = D.pin ? 'entrar' : 'nuevo'; verPin(); },
+  tecla(b) { tecla(b.id); },
+  borrar() { buf = buf.slice(0, -1); verPin(); },
+  olvido() {
+    const a = 6 + Math.floor(Math.random() * 4), b = 12 + Math.floor(Math.random() * 8); cuenta = a * b;
+    if (Number(prompt(`Solo adultos: ¿cuánto es ${a} × ${b}?`)) === cuenta) { pinModo = 'nuevo'; buf = ''; verPin(); }
+  },
+  cambiarPin() { pinModo = 'nuevo'; buf = ''; verPin(); },
+  salir() { padres = false; pintar(); },
+  pest(b) { pest = b.id; pintar(); },
+  validar() { P().log.forEach(x => { if (x.d === fecha) x.ok = true; }); guardar(); pintar(); },
+  entregar(b) { const c = P().canjes.find(x => x.id === b.id); c.est = c.est === 'entregado' ? 'pedido' : 'entregado'; guardar(); pintar(); },
+  anular(b) { if (confirm('¿Anular este premio? Si costó estrellitas, vuelven a la hucha.')) { P().canjes = P().canjes.filter(x => x.id !== b.id); guardar(); pintar(); } },
+  masComida() { D.comidas.push({ e: '🍗', n: 'Otra comida' }); guardar(); pintar(); },
+  quitarComida(b) { D.comidas.splice(+b.id, 1); guardar(); pintar(); },
+  masTarea() { D.tareas.push({ id: uid(), momento: 2, pareja: '', lugar: '', dibujo: '⭐', nombre: 'Nueva tarea', ayuda: 1, solo: 2, activa: true }); guardar(); pintar(); },
+  masPerfil() { const p = nuevoPerfil('Peque', '🐰'); D.perfiles.push(p); D.activo = p.id; guardar(); pintar(); },
+  quitarPerfil(b) {
+    if (!confirm('¿Eliminar este perfil y todo su historial?')) return;
+    D.perfiles = D.perfiles.filter(p => p.id !== b.id); D.activo = D.perfiles[0].id; guardar(); pintar();
+  },
+  copiar() { const c = $('#copia'); c.select(); document.execCommand('copy'); alert('Copiado'); },
+  restaurar() {
+    try {
+      const n = JSON.parse($('#copia').value);
+      if (!n.perfiles.length || !n.perfiles.every(p => p.id && p.log && p.canjes) || !n.tareas.length || !n.comidas.length || !n.juguete) throw 0;
+      if (confirm('¿Sustituir los datos actuales por esta copia?')) { D = n; guardar(); pintar(); }
+    } catch (e) { alert('Ese texto no es una copia válida.'); }
+  },
+  borrarTodo() { if (confirm('Se borrará todo, también el PIN. ¿Seguro?')) { D = datosNuevos(); guardar(); padres = false; pintar(); } }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (b) ACC[b.dataset.a](b.dataset);
+});
+document.addEventListener('change', e => {
+  const el = e.target, c = el.dataset.c;
+  if (!c) return;
+  if (c === 'fecha') { fecha = el.value && el.value <= hoy() ? el.value : hoy(); return pintar(); }
+  if (c === 'log') { poner(fecha, el.dataset.id, el.value, true); return pintar(); }
+  const ruta = c.split('.'), ult = ruta.pop(), obj = ruta.reduce((o, k) => o[k], D);
+  if (el.type === 'checkbox') obj[ult] = el.checked;
+  else if (el.type === 'number') obj[ult] = Math.max(1, Math.round(Number(el.value)) || 1);
+  else if (ult === 'momento') obj[ult] = Number(el.value);
+  else obj[ult] = el.value.trim() || obj[ult];
+  guardar(); pintar();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (padres) { padres = false; cerrar(); pintar(); } }
+  else { pintar(); if (!$('#modal').className) cierreSemana(); }
+});
+if (window.speechSynthesis) speechSynthesis.getVoices();
+pintar();
+cierreSemana();
+if (!window.Capacitor && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
